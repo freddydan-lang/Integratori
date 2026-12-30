@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#187a5d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Integratori">
+  <title>Integratori</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <style>
+    :root{color-scheme:light dark;--bg:#f4f7f5;--card:#fff;--text:#17211c;--muted:#68766e;--line:#dfe7e2;--green:#187a5d;--green2:#e7f4ee;--orange:#b85c00;--red:#b3261e;--shadow:0 8px 28px rgba(20,60,45,.08)}
+    @media(prefers-color-scheme:dark){:root{--bg:#101613;--card:#1a211d;--text:#edf4f0;--muted:#a7b5ad;--line:#2b362f;--green:#48c79a;--green2:#17362b;--shadow:none}}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+    header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);padding:calc(14px + env(safe-area-inset-top)) 18px 10px;border-bottom:1px solid var(--line)}
+    h1{font-size:30px;margin:0;letter-spacing:-.5px} .sub{color:var(--muted);margin-top:3px} main{max-width:760px;margin:auto;padding:16px}
+    .view{display:none}.view.active{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 12px;box-shadow:var(--shadow)}
+    .row{display:flex;align-items:center;gap:12px}.grow{flex:1}.muted{color:var(--muted)}.small{font-size:14px}.title{font-weight:700;font-size:18px}
+    button,.button{appearance:none;border:0;border-radius:13px;padding:11px 14px;background:var(--green2);color:var(--green);font:inherit;font-weight:650;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+    button.primary{background:var(--green);color:white} button.danger{background:transparent;color:var(--red)} button:disabled{opacity:.45}
+    .check{width:46px;height:46px;border-radius:50%;font-size:24px;padding:0;flex:0 0 auto}.check.done{background:var(--green);color:#fff}
+    .pill{display:inline-block;background:var(--green2);color:var(--green);border-radius:999px;padding:4px 9px;font-size:13px;font-weight:650}
+    .empty{text-align:center;padding:38px 20px}.empty .big{font-size:46px}
+    nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
+    nav button{background:transparent;color:var(--muted);flex-direction:column;gap:2px;font-size:12px;padding:6px}nav button.active{color:var(--green)}nav span{font-size:22px;line-height:1}
+    dialog{border:0;border-radius:24px;background:var(--card);color:var(--text);width:min(94vw,680px);max-height:92dvh;padding:0;box-shadow:0 24px 80px rgba(0,0,0,.3)}dialog::backdrop{background:rgba(0,0,0,.45)}
+    form{padding:18px;overflow:auto;max-height:92dvh} label{display:block;font-weight:650;margin:15px 0 7px} input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:12px;font:inherit}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.days button{padding:10px 2px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}.days button.on{background:var(--green);color:#fff;border-color:var(--green)}
+    .times{display:grid;gap:8px}.timeRow{display:flex;gap:8px}.timeRow input{flex:1}.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+    #labelPreview{width:100%;max-height:280px;object-fit:contain;border-radius:16px;display:none;margin-top:12px;background:#000}
+    .notice{border-left:4px solid var(--orange);padding:10px 12px;background:color-mix(in srgb,var(--orange) 10%,var(--card));border-radius:12px}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.toolbar h2{margin:0;font-size:24px}
+    .historyItem{display:flex;gap:12px;align-items:center}.stockLow{color:var(--orange);font-weight:650}
+    @media(max-width:520px){.grid{grid-template-columns:1fr}h1{font-size:27px}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Integratori</h1>
+  <div class="sub" id="todayLabel"></div>
+</header>
+
+<main>
+  <section id="view-today" class="view active">
+    <div id="dueBanner"></div>
+    <div id="todayList"></div>
+  </section>
+
+  <section id="view-list" class="view">
+    <div class="toolbar"><h2>I tuoi integratori</h2><button class="primary" id="addBtn">＋ Aggiungi</button></div>
+    <div id="supplementList"></div>
+  </section>
+
+  <section id="view-history" class="view">
+    <div class="toolbar"><h2>Storico</h2></div>
+    <div id="historyList"></div>
+  </section>
+
+  <section id="view-settings" class="view">
+    <div class="toolbar"><h2>Altro</h2></div>
+    <div class="card">
+      <div class="title">Promemoria affidabili</div>
+      <p class="muted">Una web app su iPhone non può programmare notifiche locali come un'app nativa. Puoi però esportare i promemoria nel Calendario iPhone: riceverai gli avvisi anche con la web app chiusa.</p>
+      <button class="primary" id="icsBtn">Esporta promemoria Calendario</button>
+      <p class="small muted">Dopo ogni modifica a giorni o orari, esporta di nuovo il file e sostituisci i vecchi eventi.</p>
+    </div>
+    <div class="card">
+      <div class="title">Avvisi nella web app</div>
+      <p class="muted" id="notificationStatus"></p>
+      <button id="notificationBtn">Consenti avvisi</button>
+    </div>
+    <div class="card">
+      <div class="title">Dati solo su questo iPhone</div>
+      <p class="muted">Integratori e storico sono salvati nel browser di questo dispositivo. Fai un'esportazione di sicurezza ogni tanto: cancellando i dati Safari potresti perderli.</p>
+      <div class="row" style="flex-wrap:wrap">
+        <button id="exportBtn">Esporta backup JSON</button>
+        <label class="button" for="importFile" style="margin:0">Importa backup</label>
+        <input id="importFile" type="file" accept="application/json" hidden>
+      </div>
+    </div>
+    <div class="card">
+      <div class="title">Installazione su iPhone</div>
+      <p class="muted">Apri questa pagina in Safari, tocca Condividi, poi “Aggiungi alla schermata Home”. Per funzionare come web app installabile e offline deve essere servita tramite HTTPS.</p>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-view="today" class="active"><span>☀️</span>Oggi</button>
+  <button data-view="list"><span>💊</span>Integratori</button>
+  <button data-view="history"><span>↩︎</span>Storico</button>
+  <button data-view="settings"><span>•••</span>Altro</button>
+</nav>
+
+<dialog id="editor">
+  <form method="dialog" id="editorForm">
+    <div class="toolbar"><h2 id="editorTitle">Nuovo integratore</h2><button type="button" id="closeEditor">Chiudi</button></div>
+
+    <div class="card" style="box-shadow:none">
+      <div class="title">Etichetta</div>
+      <p class="muted small">Fotografa l'etichetta: la lettura OCR avviene nel browser. La prima volta scarica il motore OCR e i dati lingua; la foto non viene inviata a un server.</p>
+      <label class="button primary" for="labelPhoto">📷 Inquadra l'etichetta</label>
+      <input id="labelPhoto" type="file" accept="image/*" capture="environment" hidden>
+      <img id="labelPreview" alt="Foto dell'etichetta">
+      <p id="ocrStatus" class="small muted"></p>
+      <label for="labelText">Testo riconosciuto o incollato da Live Text</label>
+      <textarea id="labelText" rows="5" placeholder="Qui compare il testo dell'etichetta. Puoi anche incollarlo dopo averlo copiato dalla foto con Live Text."></textarea>
+      <button type="button" id="applyLabelBtn">Usa i dati riconosciuti</button>
+      <p class="small muted">Verifica sempre nome e dose. Giorni e orari restano da impostare secondo la tua routine.</p>
+    </div>
+
+    <label for="name">Nome *</label>
+    <input id="name" required autocomplete="off" placeholder="Es. Magnesio">
+    <div class="grid">
+      <div><label for="brand">Marca</label><input id="brand" autocomplete="off"></div>
+      <div><label for="form">Forma</label>
+        <select id="form"><option>Capsule</option><option>Compresse</option><option>Softgel</option><option>Gocce</option><option>Polvere</option><option>Bustine</option><option>Altro</option></select>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div><label for="doseAmount">Dose</label><input id="doseAmount" type="number" min="0" step="any" value="1"></div>
+      <div><label for="doseUnit">Unità dose</label>
+        <select id="doseUnit"><option>capsula</option><option>compressa</option><option>mg</option><option>mcg</option><option>g</option><option>ml</option><option>UI</option><option>gocce</option><option>bustina</option></select>
+      </div>
+    </div>
+    <div class="grid">
+      <div><label for="unitsPerIntake">Unità a ogni assunzione</label><input id="unitsPerIntake" type="number" min="0.5" step="0.5" value="1"></div>
+      <div><label for="stock">Scorta rimasta (facoltativa)</label><input id="stock" type="number" min="0" step="any" placeholder="Es. 60"></div>
+    </div>
+
+    <label>Giorni</label>
+    <div class="days" id="days"></div>
+
+    <label>Orari</label>
+    <div class="times" id="times"></div>
+    <button type="button" id="addTimeBtn" style="margin-top:9px">＋ Aggiungi orario</button>
+
+    <label for="notes">Note</label>
+    <textarea id="notes" rows="2" placeholder="Es. durante i pasti"></textarea>
+    <label class="row" style="font-weight:500"><input id="isActive" type="checkbox" checked style="width:auto"> Promemoria attivo</label>
+
+    <div class="actions">
+      <button type="button" class="danger" id="deleteBtn">Elimina</button>
+      <span class="grow"></span>
+      <button type="button" id="cancelBtn">Annulla</button>
+      <button type="submit" class="primary">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+const STORAGE_KEY='integratori-webapp-v1';
+const DAY_ORDER=[1,2,3,4,5,6,0]; // JS: Mon..Sun, Sunday=0
+const DAY_NAMES={1:'Lun',2:'Mar',3:'Mer',4:'Gio',5:'Ven',6:'Sab',0:'Dom'};
+const ICS_DAYS={1:'MO',2:'TU',3:'WE',4:'TH',5:'FR',6:'SA',0:'SU'};
+let state=loadState();
+let editingId=null;
+let editorDays=new Set(DAY_ORDER);
+let lastNotifiedMinute='';
+
+function loadState(){
+  try{const parsed=JSON.parse(localStorage.getItem(STORAGE_KEY));if(parsed&&Array.isArray(parsed.supplements)&&Array.isArray(parsed.logs))return parsed;}catch(e){}
+  return {supplements:[],logs:[]};
+}
+function saveState(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render();}
+function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2);}
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function doseText(s){const units=Number(s.unitsPerIntake||1);return units===1?`${s.doseAmount} ${s.doseUnit}`:`${units} × ${s.doseAmount} ${s.doseUnit}`;}
+function scheduleText(s){return `${DAY_ORDER.filter(d=>s.days.includes(d)).map(d=>DAY_NAMES[d]).join(' ')} · ${[...s.times].sort().join(', ')}`;}
+function todayKey(date=new Date()){return date.toLocaleDateString('en-CA');}
+function logFor(s,time){return state.logs.find(l=>l.supplementId===s.id&&l.date===todayKey()&&l.time===time);}
+
+function render(){
+  document.getElementById('todayLabel').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+  renderToday();renderList();renderHistory();renderNotificationStatus();
+}
+function renderToday(){
+  const weekday=new Date().getDay();
+  const doses=state.supplements.filter(s=>s.isActive&&s.days.includes(weekday))
+    .flatMap(s=>s.times.map(time=>({s,time}))).sort((a,b)=>a.time.localeCompare(b.time));
+  const box=document.getElementById('todayList');
+  if(!doses.length){
+    box.innerHTML=`<div class="card empty"><div class="big">💊</div><h2>Nessuna assunzione oggi</h2><p class="muted">Aggiungi il primo integratore oppure controlla i giorni programmati.</p><button class="primary" onclick="openEditor()">Aggiungi integratore</button></div>`;
+    return;
+  }
+  box.innerHTML=doses.map(({s,time})=>{
+    const log=logFor(s,time);const done=log?.status==='taken';
+    return `<div class="card"><div class="row">
+      <button class="check ${done?'done':''}" onclick="toggleTaken('${s.id}','${time}')" aria-label="Segna preso">${done?'✓':'○'}</button>
+      <div class="grow"><div class="title">${esc(s.name)}</div>
+      <div class="muted">${time} · ${esc(doseText(s))}${s.notes?' · '+esc(s.notes):''}</div>
+      ${s.stock!==null&&s.stock!==''?`<div class="small ${Number(s.stock)<=7?'stockLow':'muted'}">Scorta: ${esc(s.stock)}</div>`:''}
+      </div>
+      ${!log?`<button onclick="markSkipped('${s.id}','${time}')">Salta</button>`:log.status==='skipped'?'<span class="muted small">Saltato</span>':''}
+    </div></div>`;
+  }).join('');
+}
+function renderList(){
+  const box=document.getElementById('supplementList');
+  if(!state.supplements.length){box.innerHTML='<div class="card empty"><div class="big">＋</div><p class="muted">Nessun integratore salvato.</p></div>';return;}
+  box.innerHTML=[...state.supplements].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(s=>`
+    <div class="card"><div class="row"><div class="grow">
+      <div class="title">${esc(s.name)} ${s.isActive?'':'<span class="pill">In pausa</span>'}</div>
+      <div class="muted">${esc(doseText(s))} · ${esc(scheduleText(s))}</div>
+      ${s.brand?`<div class="small muted">${esc(s.brand)}</div>`:''}
+    </div><button onclick="openEditor('${s.id}')">Modifica</button></div></div>`).join('');
+}
+function renderHistory(){
+  const box=document.getElementById('historyList');
+  const logs=[...state.logs].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,200);
+  if(!logs.length){box.innerHTML='<div class="card empty"><div class="big">↩︎</div><p class="muted">Ancora nessuno storico.</p></div>';return;}
+  box.innerHTML=logs.map(l=>`<div class="card historyItem"><span style="font-size:24px">${l.status==='taken'?'✅':'⏭️'}</span><div class="grow"><div class="title">${esc(l.supplementName)}</div><div class="muted small">${new Date(l.date+'T12:00:00').toLocaleDateString('it-IT')} · ${l.time}</div></div><span class="muted small">${l.status==='taken'?'Preso':'Saltato'}</span></div>`).join('');
+}
+
+window.toggleTaken=function(id,time){
+  const s=state.supplements.find(x=>x.id===id);const existing=logFor(s,time);
+  if(existing){
+    if(existing.status==='taken'&&s.stock!==null&&s.stock!=='')s.stock=Number(s.stock)+Number(s.unitsPerIntake||1);
+    state.logs=state.logs.filter(l=>l!==existing);
+  }else{
+    state.logs.push({id:uid(),supplementId:id,supplementName:s.name,date:todayKey(),time,status:'taken',recordedAt:new Date().toISOString()});
+    if(s.stock!==null&&s.stock!=='')s.stock=Math.max(0,Number(s.stock)-Number(s.unitsPerIntake||1));
+  }
+  saveState();
+};
+window.markSkipped=function(id,time){
+  const s=state.supplements.find(x=>x.id===id);
+  state.logs.push({id:uid(),supplementId:id,supplementName:s.name,date:todayKey(),time,status:'skipped',recordedAt:new Date().toISOString()});
+  saveState();
+};
+
+document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===btn));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+btn.dataset.view));
+}));
+
+const editor=document.getElementById('editor');
+window.openEditor=function(id=null){
+  editingId=id;
+  const s=state.supplements.find(x=>x.id===id);
+  document.getElementById('editorTitle').textContent=s?'Modifica integratore':'Nuovo integratore';
+  document.getElementById('deleteBtn').style.display=s?'':'none';
+  document.getElementById('name').value=s?.name||'';
+  document.getElementById('brand').value=s?.brand||'';
+  document.getElementById('form').value=s?.form||'Capsule';
+  document.getElementById('doseAmount').value=s?.doseAmount??1;
+  document.getElementById('doseUnit').value=s?.doseUnit||'capsula';
+  document.getElementById('unitsPerIntake').value=s?.unitsPerIntake??1;
+  document.getElementById('stock').value=s?.stock??'';
+  document.getElementById('notes').value=s?.notes||'';
+  document.getElementById('labelText').value=s?.labelText||'';
+  document.getElementById('isActive').checked=s?.isActive??true;
+  document.getElementById('labelPreview').style.display='none';
+  document.getElementById('ocrStatus').textContent='';
+  editorDays=new Set(s?.days||DAY_ORDER);
+  renderDays();renderTimes(s?.times||['08:00']);
+  editor.showModal();
+};
+function renderDays(){
+  document.getElementById('days').innerHTML=DAY_ORDER.map(d=>`<button type="button" class="${editorDays.has(d)?'on':''}" onclick="toggleDay(${d})">${DAY_NAMES[d]}</button>`).join('');
+}
+window.toggleDay=function(day){editorDays.has(day)?editorDays.delete(day):editorDays.add(day);renderDays();};
+function renderTimes(times){
+  document.getElementById('times').innerHTML=times.map(t=>`<div class="timeRow"><input type="time" value="${t}" required><button type="button" onclick="this.parentElement.remove()">Rimuovi</button></div>`).join('');
+}
+document.getElementById('addBtn').onclick=()=>openEditor();
+document.getElementById('addTimeBtn').onclick=()=>{
+  const div=document.createElement('div');div.className='timeRow';
+  div.innerHTML='<input type="time" value="13:00" required><button type="button" onclick="this.parentElement.remove()">Rimuovi</button>';
+  document.getElementById('times').appendChild(div);
+};
+document.getElementById('closeEditor').onclick=()=>editor.close();
+document.getElementById('cancelBtn').onclick=()=>editor.close();
+document.getElementById('deleteBtn').onclick=()=>{
+  if(!editingId||!confirm('Eliminare questo integratore? Lo storico resterà salvato.'))return;
+  state.supplements=state.supplements.filter(s=>s.id!==editingId);saveState();editor.close();
+};
+document.getElementById('editorForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const times=[...new Set([...document.querySelectorAll('#times input')].map(i=>i.value).filter(Boolean))].sort();
+  if(!editorDays.size||!times.length){alert('Scegli almeno un giorno e un orario.');return;}
+  const data={
+    id:editingId||uid(),name:document.getElementById('name').value.trim(),brand:document.getElementById('brand').value.trim(),
+    form:document.getElementById('form').value,doseAmount:Number(document.getElementById('doseAmount').value||1),
+    doseUnit:document.getElementById('doseUnit').value,unitsPerIntake:Number(document.getElementById('unitsPerIntake').value||1),
+    stock:document.getElementById('stock').value===''?null:Number(document.getElementById('stock').value),
+    notes:document.getElementById('notes').value.trim(),labelText:document.getElementById('labelText').value,
+    isActive:document.getElementById('isActive').checked,days:[...editorDays],times
+  };
+  if(editingId)state.supplements=state.supplements.map(s=>s.id===editingId?data:s);else state.supplements.push(data);
+  saveState();editor.close();
+});
+
+document.getElementById('labelPhoto').addEventListener('change',async event=>{
+  const file=event.target.files[0];if(!file)return;
+  const preview=document.getElementById('labelPreview');preview.src=URL.createObjectURL(file);preview.style.display='block';
+  const status=document.getElementById('ocrStatus');status.textContent='Leggo l’etichetta nel browser…';
+  try{
+    if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    const result=await Tesseract.recognize(file,'ita+eng');
+    document.getElementById('labelText').value=result.data.text.trim();
+    applyLabelText();
+    status.textContent='Lettura completata: verifica i dati proposti.';
+  }catch(e){
+    status.textContent='OCR non riuscito (serve connessione la prima volta). Puoi copiare il testo dalla foto con Live Text e incollarlo qui sotto.';
+  }
+});
+function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
+document.getElementById('applyLabelBtn').onclick=applyLabelText;
+function applyLabelText(){
+  const text=document.getElementById('labelText').value;
+  const lines=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const ignored=['integratore alimentare','food supplement','dose giornaliera','valori nutrizionali','ingredienti','avvertenze','lotto','scadenza'];
+  const name=lines.find(line=>line.length>=3&&line.length<=60&&/[A-Za-zÀ-ÿ]/.test(line)&&!ignored.some(x=>line.toLowerCase().includes(x)));
+  if(name&&!document.getElementById('name').value)document.getElementById('name').value=name;
+  const normalized=text.replace(/,/g,'.').toLowerCase();
+  const dose=normalized.match(/(\d+(?:\.\d+)?)\s*(mcg|µg|ug|mg|g|ml|ui|iu)\b/);
+  if(dose){document.getElementById('doseAmount').value=dose[1];document.getElementById('doseUnit').value=dose[2]==='ug'||dose[2]==='µg'?'mcg':dose[2]==='iu'?'UI':dose[2];}
+  const units=normalized.match(/(\d+(?:\.\d+)?)\s*(compresse|compressa|capsule|capsula|softgel|gocce|bustine|bustina)\b/);
+  if(units){
+    document.getElementById('unitsPerIntake').value=units[1];
+    const forms={compressa:'Compresse',compresse:'Compresse',capsula:'Capsule',capsule:'Capsule',softgel:'Softgel',gocce:'Gocce',bustina:'Bustine',bustine:'Bustine'};
+    document.getElementById('form').value=forms[units[2]]||'Altro';
+  }
+}
+
+function download(filename,content,type='application/json'){
+  const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+document.getElementById('exportBtn').onclick=()=>download('integratori-backup.json',JSON.stringify({exportedAt:new Date().toISOString(),...state},null,2));
+document.getElementById('importFile').addEventListener('change',async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{const parsed=JSON.parse(await file.text());if(!Array.isArray(parsed.supplements)||!Array.isArray(parsed.logs))throw new Error();
+    if(confirm('Sostituire i dati attuali con il backup?')){state={supplements:parsed.supplements,logs:parsed.logs};saveState();}
+  }catch(e){alert('Backup non valido.');}
+});
+document.getElementById('icsBtn').onclick=()=>{
+  const active=state.supplements.filter(s=>s.isActive);
+  if(!active.length){alert('Non ci sono integratori attivi da esportare.');return;}
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  const events=[];
+  for(const s of active)for(const time of s.times){
+    const start=nextOccurrence(s.days,time);
+    const ymd=start.toLocaleDateString('en-CA').replace(/-/g,'');
+    const hm=time.replace(':','')+'00';
+    events.push(['BEGIN:VEVENT',`UID:${s.id}-${time}@integratori-webapp`,`DTSTAMP:${stamp}`,`DTSTART:${ymd}T${hm}`,'DURATION:PT5M',
+      `RRULE:FREQ=WEEKLY;BYDAY=${s.days.map(d=>ICS_DAYS[d]).join(',')}`,
+      `SUMMARY:💊 ${icsEscape(s.name)} — ${icsEscape(doseText(s))}`,
+      s.notes?`DESCRIPTION:${icsEscape(s.notes)}`:'',
+      'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:Prendi ${icsEscape(s.name)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].filter(Boolean).join('\r\n'));
+  }
+  download('promemoria-integratori.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Integratori Web App//IT','CALSCALE:GREGORIAN',...events,'END:VCALENDAR'].join('\r\n'),'text/calendar');
+};
+function nextOccurrence(days,time){
+  const [h,m]=time.split(':').map(Number);
+  for(let offset=0;offset<8;offset++){const d=new Date();d.setDate(d.getDate()+offset);d.setHours(h,m,0,0);if(days.includes(d.getDay())&&d>new Date())return d;}
+  return new Date();
+}
+function icsEscape(text){return String(text).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');}
+
+function renderNotificationStatus(){
+  const el=document.getElementById('notificationStatus');
+  if(!('Notification' in window))el.textContent='Questo browser non supporta le notifiche web.';
+  else if(Notification.permission==='granted')el.textContent='Avvisi consentiti quando la web app è aperta. Per gli avvisi a web app chiusa usa l’esportazione Calendario.';
+  else if(Notification.permission==='denied')el.textContent='Avvisi bloccati. Per gli avvisi a web app chiusa usa l’esportazione Calendario.';
+  else el.textContent='Puoi consentire un avviso quando la web app è aperta.';
+}
+document.getElementById('notificationBtn').onclick=async()=>{
+  if('Notification' in window)await Notification.requestPermission();renderNotificationStatus();
+};
+function checkDue(){
+  const now=new Date();const hhmm=now.toTimeString().slice(0,5);const minuteKey=todayKey()+hhmm;
+  const due=state.supplements.filter(s=>s.isActive&&s.days.includes(now.getDay())&&s.times.includes(hhmm)&&!logFor(s,hhmm));
+  document.getElementById('dueBanner').innerHTML=due.length?`<div class="card notice"><strong>È ora:</strong> ${due.map(s=>esc(s.name)).join(', ')}</div>`:'';
+  if(due.length&&lastNotifiedMinute!==minuteKey){
+    lastNotifiedMinute=minuteKey;
+    if('Notification' in window&&Notification.permission==='granted')new Notification('È ora degli integratori',{body:due.map(s=>`${s.name}: ${doseText(s)}`).join('\n'),icon:'icons/icon-192.png'});
+  }
+}
+setInterval(()=>{checkDue();renderToday();},30000);
+
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+render();checkDue();
+</script>
+</body>
+</html>
